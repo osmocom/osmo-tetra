@@ -71,6 +71,12 @@ static int tllc_defrag_in(struct tllc_state *llcs,
 		/* FIXME: append */
 		printf("<<APPEND:%u>> ", lpp->ss);
 		dqe->last_ss = lpp->ss;
+		/* bound the reassembly append against the fixed 4096-byte
+		 * defrag buffer; drop the partial SDU rather than overflow it */
+		if (len > msgb_tailroom(dqe->tl_sdu)) {
+			printf("<<DEFRAG OVERFLOW, drop ns=%u>> ", lpp->ns);
+			return -1;
+		}
 		memcpy(msgb_put(dqe->tl_sdu, len), msg->l3h, len);
 	} else
 		printf("<<MISS:%u-%u>> ", dqe->last_ss, lpp->ss);
